@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Update Centralized Exam Data</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 15px; padding: 30px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        .controls { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
+        select, button { padding: 10px 20px; font-size: 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; }
+        button { background: #4CAF50; color: white; border: none; }
+        button:hover { background: #45a049; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #667eea; color: white; position: sticky; top: 0; }
+        .attempt-badge { display: inline-block; padding: 5px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .attempt-true { background: #4caf50; color: white; }
+        .attempt-false { background: #f44336; color: white; }
+        .instructions { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin-bottom: 20px; }
+        .copy-btn { background: #007bff; margin-top: 20px; }
+        textarea { width: 100%; height: 400px; font-family: monospace; font-size: 12px; margin-top: 20px; display: none; }
+        .pending-section { background: #e8f4f8; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+        .pending-item { background: white; padding: 10px; margin: 5px 0; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }
+        .accept-btn { background: #4caf50; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .reject-btn { background: #f44336; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Admin Panel - Update Centralized Exam Data</h1>
+        
+        <div class="instructions">
+            <strong>⚠️ IMPORTANT:</strong> This admin panel helps you update the centralized <strong>exam_data.js</strong> file.<br>
+            <strong>Workflow:</strong>
+            <ol>
+                <li>View pending exam completions from students</li>
+                <li>Accept or reject each attempt</li>
+                <li>Click "Generate Updated Code" to create new exam_data.js</li>
+                <li>Copy the code and paste into exam_data.js file</li>
+                <li>Commit and push to GitHub</li>
+            </ol>
+        </div>
+
+        <div class="pending-section" id="pendingSection">
+            <h3>⏳ Pending Exam Completions</h3>
+            <div id="pendingList">Loading...</div>
+        </div>
+
+        <div class="controls">
+            <select id="classSelect">
+                <option value="jss1">JSS1</option>
+                <option value="jss2">JSS2</option>
+                <option value="jss3">JSS3</option>
+            </select>
+            <select id="subjectSelect">
+                <option value="mathematics">Mathematics</option>
+                <option value="english_language">English Language</option>
+                <option value="english_literature">Literature in English</option>
+                <option value="intermediate_science">Intermediate Science</option>
+                <option value="digital_technology">Computer Studies</option>
+                <option value="food_and_nutrition">Food And Nutrition</option>
+                <option value="livestock_farming">Livestock Farming</option>
+                <option value="social_Studies">Social Studies</option>
+                <option value="business_studies">Business Studies</option>
+                <option value="cultural_and_creative_art">Cultural & Creative Art</option>
+                <option value="yoruba">Yoruba</option>
+                <option value="phe">Physical Health Education</option>
+                <option value="crs">Christian Religious Studies</option>
+                <option value="french">French</option>
+                <option value="music">Music</option>
+                <option value="phonetics">Phonetics</option>
+                <option value="nigerian_history">History</option>
+                <option value="agricultural_science">Agricultural Science</option>
+                <option value="fine_art">Fine Art</option>
+                <option value="ekiti_values">Ekiti Values</option>
+            </select>
+            <button onclick="loadCurrentData()">Load Current Data</button>
+            <button onclick="markAllTrue()">✓ Mark All Attempted</button>
+            <button onclick="markAllFalse()">✗ Mark All Not Attempted</button>
+            <button onclick="generateCode()">📋 Generate Updated Code</button>
+        </div>
+
+        <div id="studentTable"></div>
+        
+        <textarea id="generatedCode" readonly></textarea>
+        <button class="copy-btn" onclick="copyToClipboard()">📋 Copy Code to Clipboard</button>
+    </div>
+
+    <script src="exam_data.js"></script>
+    <script>
+        const students = {
+            jss1: ["felix victor", "alpha trinity", "ogundipe seun", "abiodun darasimi", "ibegbu emmanuel", "ajayi convenant", "fadirepo elizabeth", "david grace", "adepoju kemisola", "ayodele adeife peace", "fakorede fikayo esther", "adewunmi darasimi"],
+            jss2: ["ojo ayomide", "olatise excel", "adewunmi tunmise", "eyebiokin tobiloba", "oluwafemi nifemi", "oluwatuyi olamide", "abiodun praise", "adejumo adenike", "david mercy", "olusanya semilore", "ajibola demilade", "afeni dunusinmi", "bashiru qudus", "owolabi olamide", "erinfolami precious", "ajiboye aanu", "isa godiya"],
+            jss3: ["abdullah kehinde", "abiodun paul", "aluko taiwo", "ojo emmanuel", "olajide daniel", "olanrewaju isreal", "olatunji samuel", "harris peace", "abdullah taiwo", "adejumo azeezat", "ajogo esther", "alonge ayanfeoluwa", "aluko kehinde", "asaolu sefunmi", "ayodele sekemi", "isa godiya", "okunola darasimi", "oyinloye ibironke", "sesan ojo wisdom"]
+        };
+
+        let currentAttempts = {};
+
+        function loadCurrentData() {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            
+            if (typeof EXAM_DATA !== 'undefined') {
+                currentAttempts = JSON.parse(JSON.stringify(EXAM_DATA));
+            } else {
+                currentAttempts = { jss1: {}, jss2: {}, jss3: {} };
+            }
+            
+            renderTable();
+        }
+
+        function renderTable() {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            const studentList = students[classLevel];
+            
+            if (!currentAttempts[classLevel]) currentAttempts[classLevel] = {};
+            if (!currentAttempts[classLevel][subject]) {
+                currentAttempts[classLevel][subject] = {};
+                studentList.forEach(s => { currentAttempts[classLevel][subject][s] = false; });
+            }
+            
+            let html = '<table><thead><tr><th>Username</th><th>Attempt Status</th><th>Action</th></tr></thead><tbody>';
+            studentList.forEach(student => {
+                const attempted = currentAttempts[classLevel][subject][student] || false;
+                html += `<tr>
+                    <td>${student}</td>
+                    <td><span class="attempt-badge attempt-${attempted}" onclick="toggleAttempt('${student}')">${attempted ? '✓ Attempted' : '✗ Not Attempted'}</span></td>
+                    <td>
+                        <button onclick="setAttempt('${student}', true)" style="background:#4caf50; padding:5px 10px; margin:2px;">✓ Mark Done</button>
+                        <button onclick="setAttempt('${student}', false)" style="background:#f44336; padding:5px 10px; margin:2px;">✗ Mark Undone</button>
+                    </td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('studentTable').innerHTML = html;
+        }
+
+        function toggleAttempt(username) {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            currentAttempts[classLevel][subject][username] = !currentAttempts[classLevel][subject][username];
+            renderTable();
+        }
+
+        function setAttempt(username, value) {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            currentAttempts[classLevel][subject][username] = value;
+            renderTable();
+        }
+
+        function markAllTrue() {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            const studentList = students[classLevel];
+            studentList.forEach(s => { currentAttempts[classLevel][subject][s] = true; });
+            renderTable();
+        }
+
+        function markAllFalse() {
+            const classLevel = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            const studentList = students[classLevel];
+            studentList.forEach(s => { currentAttempts[classLevel][subject][s] = false; });
+            renderTable();
+        }
+
+        function generateCode() {
+            let code = `// exam_data.js - CENTRALIZED DATABASE\n// Last updated: ${new Date().toLocaleString()}\n\nconst EXAM_DATA = {\n`;
+            const classes = ['jss1', 'jss2', 'jss3'];
+            const subjects = Object.keys(currentAttempts.jss1 || {});
+            
+            classes.forEach(cls => {
+                code += `    ${cls}: {\n`;
+                subjects.forEach(sub => {
+                    code += `        ${sub}: {\n`;
+                    if (currentAttempts[cls] && currentAttempts[cls][sub]) {
+                        Object.keys(currentAttempts[cls][sub]).forEach(student => {
+                            code += `            "${student}": ${currentAttempts[cls][sub][student]},\n`;
+                        });
+                    } else {
+                        students[cls].forEach(student => {
+                            code += `            "${student}": false,\n`;
+                        });
+                    }
+                    code += `        },\n`;
+                });
+                code += `    },\n`;
+            });
+            
+            code += `};\n\nfunction getExamAttempt(classLevel, subject, username) {\n    return EXAM_DATA[classLevel]?.[subject]?.[username] || false;\n}\n`;
+            
+            document.getElementById('generatedCode').style.display = 'block';
+            document.getElementById('generatedCode').value = code;
+        }
+
+        function copyToClipboard() {
+            const code = document.getElementById('generatedCode');
+            code.select();
+            document.execCommand('copy');
+            alert('Code copied! Paste into exam_data.js and commit to GitHub.');
+        }
+
+        function loadPendingUpdates() {
+            const pending = JSON.parse(localStorage.getItem('pending_attempt_updates') || '[]');
+            const pendingDiv = document.getElementById('pendingList');
+            
+            if (pending.length === 0) {
+                pendingDiv.innerHTML = '<p>No pending updates.</p>';
+                return;
+            }
+            
+            let html = '';
+            pending.forEach((item, index) => {
+                html += `
+                    <div class="pending-item">
+                        <div>
+                            <strong>${item.username}</strong> - ${item.class.toUpperCase()} - ${item.subject}<br>
+                            <small>${new Date(item.timestamp).toLocaleString()}</small>
+                            ${item.score ? `<small> | Score: ${item.score}</small>` : ''}
+                        </div>
+                        <div>
+                            <button class="accept-btn" onclick="acceptPending(${index})">✓ Accept</button>
+                            <button class="reject-btn" onclick="rejectPending(${index})">✗ Reject</button>
+                        </div>
+                    </div>
+                `;
+            });
+            pendingDiv.innerHTML = html;
+        }
+
+        function acceptPending(index) {
+            const pending = JSON.parse(localStorage.getItem('pending_attempt_updates') || '[]');
+            const item = pending[index];
+            if (item) {
+                if (!currentAttempts[item.class]) currentAttempts[item.class] = {};
+                if (!currentAttempts[item.class][item.subject]) currentAttempts[item.class][item.subject] = {};
+                currentAttempts[item.class][item.subject][item.username] = true;
+                pending.splice(index, 1);
+                localStorage.setItem('pending_attempt_updates', JSON.stringify(pending));
+                loadPendingUpdates();
+                renderTable();
+                alert(`Accepted: ${item.username} - ${item.subject}`);
+            }
+        }
+
+        function rejectPending(index) {
+            const pending = JSON.parse(localStorage.getItem('pending_attempt_updates') || '[]');
+            pending.splice(index, 1);
+            localStorage.setItem('pending_attempt_updates', JSON.stringify(pending));
+            loadPendingUpdates();
+            alert('Rejected and removed from pending list.');
+        }
+
+        // Initial load
+        loadCurrentData();
+        loadPendingUpdates();
+    </script>
+</body>
+</html>

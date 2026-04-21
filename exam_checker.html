@@ -1,0 +1,40 @@
+<!-- Add this to the head of exam_checker.html -->
+<script src="exam_data.js"></script>
+
+<!-- Then update the JavaScript to use centralized data -->
+<script>
+// Replace the renderTable function with this:
+function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    
+    let filteredStudents = all_jss_students;
+    
+    if (currentClass !== 'all') {
+        filteredStudents = filteredStudents.filter(s => s.class === currentClass);
+    }
+    
+    if (searchTerm) {
+        filteredStudents = filteredStudents.filter(s => s.username.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+    
+    // Get attempts from centralized data
+    filteredStudents.forEach(student => {
+        const row = tbody.insertRow();
+        row.insertCell(0).textContent = student.class;
+        row.insertCell(1).textContent = student.username;
+        row.insertCell(2).textContent = student.password;
+        
+        const attemptCell = row.insertCell(3);
+        // Use centralized data
+        const attemptValue = getExamAttempt(student.class.toLowerCase(), currentSubject, student.username);
+        const badge = document.createElement('span');
+        badge.className = `attempt-badge attempt-${attemptValue}`;
+        badge.textContent = attemptValue ? '✓ Attempted' : '✗ Not Attempted';
+        badge.onclick = () => alert('To update attempts, use the Admin Panel (admin_update.html)');
+        attemptCell.appendChild(badge);
+    });
+    
+    updateStats(filteredStudents);
+}
+</script>
